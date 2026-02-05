@@ -1,0 +1,512 @@
+{
+  "name": "news_ai_analysis",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        96
+      ],
+      "id": "52d816ac-35a5-4e45-8373-8a525fba71c9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/top-headlines?country=us&apiKey=f9f5af8921664637addbb1c958b39d25",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        96
+      ],
+      "id": "745c0ea2-b689-4e0c-8ccc-8cc2b0b23400",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Я предоставляю новости. Необходимо их проанализировать и дать характеристику новости одним словом: Негативная или Позитивная (без лишних описаний, только одно слово)\nнужен формат ответа в виде строки, содержащей характеристики новости ('Позитивная' | 'Негативная') \nпример ответа: \"Негативная\\nНегативная\\nПозитивная\\nПозитивная\\nНегативная\\n...Негативная\"\n\n{{ (() => {\n  return $json.articles\n    .map(\n      (article, idx) =>\n        `${idx + 1}. Новость:\\nНазвание: ${article.title}\\nОписание: ${article.description}`\n    )\n    .join('\\n\\n'); // добавляем пустую строку между новостями\n})() }}\n\n\n\n\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        528,
+        -160
+      ],
+      "id": "96461479-db83-4265-90d9-4a3b08c90363",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        528,
+        -16
+      ],
+      "id": "20307c36-d8ec-4fec-bd15-5a8653427231",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wbhjSX8zUzDfQwSJ",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  articles: $input.first().json.articles.map(({title, description}) => (\n  {\n    title,\n      description\n  })).filter(article => article.description && article.title)\n} "
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        96
+      ],
+      "id": "09e3e0ec-1603-4040-b262-3f0b1375a031",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        -64
+      ],
+      "id": "edf3c75a-bd6a-4ffe-bb74-07d8c70ca22c",
+      "name": "Merge",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn {\n  articles: $input.first().json.text.split('\\n').map((sentiment) => ({\n    sentiment\n  }))\n} "
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -160
+      ],
+      "id": "7770c52e-48f1-4d82-8708-4b9c85912fa7",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "articles",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        -160
+      ],
+      "id": "84570622-a189-4303-ba98-26413f9f9659",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "articles",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        912,
+        96
+      ],
+      "id": "63073fa7-f46a-4c80-899c-b0474823faee",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1F9YC1q3SJKfbqTa5FLnW7cXHwFmFkxAQZTyKca7npaY",
+          "mode": "list",
+          "cachedResultName": "AI_News_Analysis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F9YC1q3SJKfbqTa5FLnW7cXHwFmFkxAQZTyKca7npaY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 688807178,
+          "mode": "list",
+          "cachedResultName": "Негативные новости",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F9YC1q3SJKfbqTa5FLnW7cXHwFmFkxAQZTyKca7npaY/edit#gid=688807178"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "={{ String($json[\"title\"]) }}",
+            "Description": "={{ String($json[\"description\"]) }}",
+            "Sentiment": "Негативная"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sentiment",
+              "displayName": "Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1856,
+        192
+      ],
+      "id": "f9905dcb-ab52-4119-92c1-e4d2727fe825",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "k6ihz8enxfGEp5bn",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1F9YC1q3SJKfbqTa5FLnW7cXHwFmFkxAQZTyKca7npaY",
+          "mode": "list",
+          "cachedResultName": "AI_News_Analysis",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F9YC1q3SJKfbqTa5FLnW7cXHwFmFkxAQZTyKca7npaY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Позитивные новости",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F9YC1q3SJKfbqTa5FLnW7cXHwFmFkxAQZTyKca7npaY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "={{ String($json[\"title\"]) }}",
+            "Description": "={{ String($json[\"description\"]) }}",
+            "Sentiment": "Позитивная"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sentiment",
+              "displayName": "Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1856,
+        -48
+      ],
+      "id": "ba5ab46b-6991-492a-a296-f58fe3086bba",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "k6ihz8enxfGEp5bn",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b1907064-4016-4177-8745-bbf8a823e774",
+              "leftValue": "={{ $json.sentiment }}",
+              "rightValue": "Позитивная",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "5ea62303-e994-472c-92f2-7d29204f5983",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1632,
+        -48
+      ],
+      "id": "aa87ccae-d21d-47f7-a521-87cae16665b5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1392,
+        -64
+      ],
+      "id": "ac45b30c-15d9-4ee2-9f75-f1370f151fc9",
+      "name": "Loop Over Items"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "39a8802d-1f4d-4046-9596-0e6dd1bfc835",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "26e0a624ec5792bc36c84c99d7ca502f6d9c7df720640fa7bd9af1fbb7863797"
+  },
+  "id": "9S0Llw6vpQtLRK3h2sCXf",
+  "tags": []
+}
